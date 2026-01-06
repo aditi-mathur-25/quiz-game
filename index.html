@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6fb;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+    }
+    .card {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    h1, h2 {
+      text-align: center;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      border: none;
+      border-radius: 5px;
+      background: #4f46e5;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button.secondary {
+      background: #9ca3af;
+    }
+    button.danger {
+      background: #dc2626;
+    }
+    input {
+      padding: 8px;
+      margin: 5px 0;
+      width: 100%;
+      font-size: 16px;
+    }
+    .hidden {
+      display: none;
+    }
+    .team-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    .score-box {
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- PAGE 1: START / QUIT -->
+  <div id="page-start" class="card">
+    <h1>Quiz Game</h1>
+    <button onclick="goToTeams()">Start</button>
+    <button class="secondary" onclick="window.close()">Quit</button>
+  </div>
+
+  <!-- PAGE 2: NUMBER OF TEAMS -->
+  <div id="page-teams" class="card hidden">
+    <h2>Number of Teams</h2>
+    <input type="number" id="teamCount" min="1" />
+    <button onclick="createTeamInputs()">Next</button>
+  </div>
+
+  <!-- PAGE 3: TEAM NAMES -->
+  <div id="page-team-names" class="card hidden">
+    <h2>Enter Team Names</h2>
+    <div id="teamInputs"></div>
+    <button onclick="goToQuestions()">Next</button>
+  </div>
+
+  <!-- PAGE 4: NUMBER OF QUESTIONS -->
+  <div id="page-questions" class="card hidden">
+    <h2>Number of Questions</h2>
+    <input type="number" id="questionCount" min="1" />
+    <button onclick="startQuiz()">Start Quiz</button>
+  </div>
+
+  <!-- PAGE 5: QUIZ PANEL -->
+  <div id="page-quiz" class="card hidden">
+    <h2>Quiz Ongoing</h2>
+    <p id="questionInfo"></p>
+
+    <div class="team-list" id="scoreBoard"></div>
+
+    <button onclick="passQuestion()" class="secondary">Pass</button>
+    <button onclick="nextQuestion()">Next Question</button>
+    <button id="endBtn" class="danger hidden" onclick="endQuiz()">End Quiz</button>
+  </div>
+
+  <!-- PAGE 6: RESULT -->
+  <div id="page-result" class="card hidden">
+    <h2>Final Result</h2>
+    <p id="summary"></p>
+    <div id="finalScores"></div>
+  </div>
+
+</div>
+
+<script>
+  let teams = [];
+  let totalQuestions = 0;
+  let currentQuestion = 1;
+  let passedQuestions = 0;
+
+  function showPage(id) {
+    document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+  }
+
+  function goToTeams() {
+    showPage('page-teams');
+  }
+
+  function createTeamInputs() {
+    const count = Number(document.getElementById('teamCount').value);
+    const container = document.getElementById('teamInputs');
+    container.innerHTML = '';
+
+    for (let i = 0; i < count; i++) {
+      const input = document.createElement('input');
+      input.placeholder = `Team ${i + 1} Name`;
+      container.appendChild(input);
+    }
+    showPage('page-team-names');
+  }
+
+  function goToQuestions() {
+    const inputs = document.querySelectorAll('#teamInputs input');
+    teams = [];
+    inputs.forEach(input => {
+      teams.push({ name: input.value, score: 0 });
+    });
+    showPage('page-questions');
+  }
+
+  function startQuiz() {
+    totalQuestions = Number(document.getElementById('questionCount').value);
+    currentQuestion = 1;
+    passedQuestions = 0;
+    updateQuizUI();
+    showPage('page-quiz');
+  }
+
+  function updateQuizUI() {
+    document.getElementById('questionInfo').innerText = `Question ${currentQuestion} of ${totalQuestions}`;
+    const board = document.getElementById('scoreBoard');
+    board.innerHTML = '';
+
+    teams.forEach((team, index) => {
+      const div = document.createElement('div');
+      div.className = 'score-box';
+      div.innerHTML = `<b>${team.name}</b><br>Score: ${team.score}<br><button onclick="addPoint(${index})">+1</button>`;
+      board.appendChild(div);
+    });
+
+    if (currentQuestion === totalQuestions) {
+      document.getElementById('endBtn').classList.remove('hidden');
+    }
+  }
+
+  function addPoint(index) {
+    teams[index].score += 1;
+    updateQuizUI();
+  }
+
+  function passQuestion() {
+    passedQuestions++;
+    nextQuestion();
+  }
+
+  function nextQuestion() {
+    if (currentQuestion < totalQuestions) {
+      currentQuestion++;
+      updateQuizUI();
+    }
+  }
+
+  function endQuiz() {
+    teams.sort((a, b) => b.score - a.score);
+    const summary = `Total Questions: ${totalQuestions}<br>Passed Questions: ${passedQuestions}`;
+    document.getElementById('summary').innerHTML = summary;
+
+    const resultDiv = document.getElementById('finalScores');
+    resultDiv.innerHTML = '';
+
+    teams.forEach((team, i) => {
+      const pos = i < 3 ? `<b>Position ${i + 1}</b>` : 'Participant';
+      resultDiv.innerHTML += `<p>${pos} - ${team.name}: ${team.score} points</p>`;
+    });
+
+    showPage('page-result');
+  }
+</script>
+
+</body>
+</html>
